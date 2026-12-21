@@ -1,0 +1,145 @@
+# Embed — compile-time blocks
+
+## Syntax
+
+```rust
+static DATA: str = embed { str, "data.txt" };
+static BYTES: ptr = embed { bytes, "data.bin" };
+static IS_WIN: bool = embed { cfg, "windows" };
+static VER: str = embed { env, "VERSION" };
+static POS: InFilePosition = embed { pos };
+```
+
+`embed { ... }` is a compile-time block. Like `ir { }`, but for data. Data is placed into `.rdata`/`.data`.
+
+## Forms
+
+| Form | Returns | Description |
+|------|---------|-------------|
+| `embed { str, "file" }` | `str` | Text from a file (compile-time len) |
+| `embed { bytes, "file" }` | `ptr` | Binary data |
+| `embed { cfg, "windows" }` | `bool` | Platform check |
+| `embed { env, "VAR" }` | `str \| null` | Environment variable |
+| `embed { pos }` | `InFilePosition` | `{filename, line, column}` |
+| `embed { code, "file" }` | — | Insert code from a file |
+| `embed { stringify, expr }` | `str` | Code as a string |
+| `embed { debug, level }` | `EmbedDebugLevel` | Debug level |
+| `embed { format, fmt, ...args }` | `String` | Compile-time format parsing |
+
+## `embed { str }`
+
+```rust
+static DATA: str = embed { str, "data.txt" };
+```
+
+Reads the file, inserts it into `.rdata`. The length is known at compile-time (`str.len()` is a constant).
+
+## `embed { bytes }`
+
+```rust
+static BYTES: ptr = embed { bytes, "data.bin" };
+```
+
+Binary data. Returns `ptr` (byte*).
+
+## `embed { cfg }`
+
+```rust
+static IS_WIN: bool = embed { cfg, "windows" };
+
+if (IS_WIN) { ... }
+```
+
+Compile-time platform check. Returns `bool`.
+
+## `embed { env }`
+
+```rust
+static VER: str = embed { env, "VERSION" };
+
+if (VER != null) {
+    println("Version: ", VER);
+}
+```
+
+Environment variable. If not set — `null` (not a compile error).
+
+## `embed { pos }`
+
+```rust
+static POS: InFilePosition = embed { pos };
+// POS.filename, POS.line, POS.column
+```
+
+Position in the source. `InFilePosition` is a struct `{filename, line, column}`.
+
+## `embed { code }`
+
+```rust
+embed { code, "gen.nan" };
+```
+
+Inserts code from a file (like `ir { }`, but from a file). Dangerous — use deliberately.
+
+## `embed { stringify }`
+
+```rust
+static EXPR: str = embed { stringify, x + 1 };
+// → "x + 1"
+```
+
+Turns an expression into a string. Useful for debugging/logging.
+
+## `embed { debug, level }`
+
+```rust
+enum EmbedDebugLevel {
+    Expr,   // "expr"
+    Line,   // "line"
+    Block,  // "block"
+    Func,   // "func"
+    File,   // "file"
+}
+
+static L: EmbedDebugLevel = embed { debug, level };
+```
+
+Debug level. Returns `EmbedDebugLevel`.
+
+## `embed { format }`
+
+```rust
+#[inline]
+pub fn format(#[raw] fmt: const *str, #[pack()] args: tuple) -> String {
+    embed { format, fmt, ...args };
+}
+
+let s = format("Hello, {}!", name);
+```
+
+Compile-time format parsing. `#[raw]` — `fmt` as is. `#[pack()]` — arguments packed into a tuple.
+
+## `concat` — built-in concatenation
+
+```rust
+static GREETING: str = "Hello, " "World!";   // → "Hello, World!"
+```
+
+Adjacent string literals are concatenated at compile-time (like in C++). Constants only.
+
+```rust
+static GREETING: str = embed { str, "data1.txt" } embed { str, "data2.txt" };
+```
+
+Even embeds that return static strings support built-in concat.
+
+## Rules
+
+| Aspect | Rule |
+|--------|------|
+| Syntax | `embed { kind, args... }` |
+| Time | Compile-time |
+| Data | In `.rdata` / `.data` |
+| `env` | `null` if not set |
+| `code` | Dangerous, use deliberately |
+| `concat` | Literals only |

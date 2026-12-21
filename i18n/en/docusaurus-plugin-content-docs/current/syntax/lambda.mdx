@@ -1,0 +1,91 @@
+# Lambda expressions
+
+## Syntax
+
+```rust
+let f = |x: i32| x + 1;
+let g = |x, y| x + y;
+let h = || 42;
+```
+
+`|arguments| body`. Argument types can be omitted if they can be inferred.
+
+## Via `impl Fn`
+
+A lambda is **sugar**. In StrictAst it turns into an anonymous struct + `impl Fn`.
+
+```rust
+spec Fn<Args, Ret> {
+    fn call(&this, args: Args) -> Ret;
+}
+```
+
+**Rule:** the compiler creates an anonymous type implementing `Fn`.
+
+## Variable capture
+
+```rust
+let x = 10;
+let f = |y| x + y;   // captures x
+```
+
+**Rule:** a lambda captures variables by reference (ref) or by value (move) — explicitly.
+
+## Chains (`.then`, `.catch`, `.finally`)
+
+```rust
+foo(|x| { ret x + 1; }.then(|x| { x * 2; }))
+```
+
+**Rule:** after `}` you can call `.then(...)`, `.catch(...)`, `.finally(...)`. The compiler **folds** the chain into nesting.
+
+**Equivalent to:**
+```rust
+foo(|x| {
+    let r = x + 1;
+    r * 2
+})
+```
+
+## `Promise::action`
+
+```rust
+ret Promise::action((&a, &b), |(a, b)| a + b);
+```
+
+The lambda is passed as `PromiseActionFn`.
+
+```rust
+spec PromiseActionFn<T, K> {
+    fn call(&this, args: tuple<T>) -> K;
+}
+```
+
+## Arguments
+
+| Form | Meaning |
+|------|---------|
+| `\|x\| x + 1` | `Fn(i32) -> i32` |
+| `\|x, y\| x + y` | `Fn(i32, i32) -> i32` |
+| `\|\| 42` | `Fn() -> i32` |
+| `\|(a, b)\| a + b` | tuple destructuring |
+
+## Capture: ref vs move
+
+```rust
+let x = 10;
+let f = |y| x + y;        // ref (x is borrowed)
+let g = move |y| x + y;   // move (x is moved)
+```
+
+**Rule:** ref by default. `move` — explicitly.
+
+## Rules
+
+| Aspect | Rule |
+|--------|------|
+| Syntax | `\|args\| body` |
+| Sugar | → anonymous struct + `impl Fn` |
+| Capture | ref (default) / move |
+| Chains | `.then`/`.catch`/`.finally` are folded |
+| Types | inferred when possible |

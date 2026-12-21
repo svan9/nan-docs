@@ -1,0 +1,213 @@
+# Imports and modules
+
+## Module
+
+A module is a **project** (not a file). One module can contain many `.nan` files.
+
+```
+project/
+├── nono.toml        ← module manifest
+├── src/
+│   ├── main.nan
+│   ├── utils.nan
+│   └── foo/
+│       └── some.nan
+└── build/
+    ├── foo.no       ← built module foo
+    ├── src.no       ← built module src
+    └── app.exe
+```
+
+**Rule:** `nanc build src/` — 1 level only. `nono build` — recursive, all modules.
+
+## Import
+
+```rust
+use std;
+use std::io::{print, println};
+use std::collections::Vector;
+use "./utils" as Utils;
+use foo::some::SomeType;
+```
+
+**Rules:**
+- `use std;` — import the whole module
+- `use std::io::println;` — a specific symbol
+- `use std::io::{print, println};` — several via `{ }`
+- `use "./utils" as Utils;` — relative path + alias
+- `use foo::some::SomeType;` — path through modules
+
+## Search paths
+
+1. Relative to the current file (`./`, `../`)
+2. `LIBPATH` (environment variable)
+3. `<compiler>/libs/<name>/` (built-in libraries)
+
+```rust
+use std;              // → <compiler>/libs/std/
+use mylib;            // → LIBPATH/mylib/ or ./mylib/
+```
+
+## `nono.toml` — module manifest
+
+```toml
+[module]
+id = "src"
+version = "1.0.0"
+name = "My App"
+author = "Author"
+target = ["windows", "linux"]
+type = "source"
+
+[dependencies]
+foo = { path = "src/foo", type = "source" }
+std = { version = "1.0.0", type = "nan-object" }
+```
+
+**`[module]` fields:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `id` | ✅ | Unique identifier |
+| `version` | ✅ | Version |
+| `name` | ❌ | Display name |
+| `author` | ❌ | Author |
+| `target` | ✅ | Platforms |
+| `type` | ✅ | `"object"` / `"ir"` / `"source"` |
+
+**`[dependencies]` fields:**
+
+| Field | Description |
+|-------|-------------|
+| `version` | Dependency version |
+| `path` | Local path |
+| `url` | Source URL |
+| `type` | `"source-code"` (default) / `"dll"` / `"nan-object"` |
+| `used` | Refinement of used modules (pathLike) |
+
+## `used` — module refinement
+
+```toml
+[dependencies]
+mylib = { version = "1.0.0", used = ["core", "net::http"] }
+```
+
+Lets you specify which modules from the dependency are actually used. DCE will remove the unused ones.
+
+## `std` — an ordinary dependency
+
+`std` is **not built into** the compiler. It is an ordinary dependency:
+
+```toml
+[dependencies]
+std = { version = "1.0.0", type = "nan-object" }
+```
+
+- `nono new` / `nono init` — adds `std` by default
+- The user can remove `std`
+- Other modules can depend on `std` (transitively)
+
+## `extern` — FFI
+
+```rust
+extern "ntdll" s32 NtWriteFile(
+    ptr FileHandle,
+    ptr Event,
+    ptr ApcRoutine,
+    ptr ApcContext,
+    ptr IoStatusBlock,
+    ptr Buffer,
+    u32 Length,
+    ptr ByteOffset,
+    ptr Key
+);
+```
+
+Calling functions from a DLL. The library name is a string. Arguments are types.
+
+## `lazy_define` — deferred declaration
+
+```rust
+lazy_define void puts(ptr s);
+```
+
+A declaration without an implementation. The implementation comes later (in a platform block or another module).
+
+## Platform blocks
+
+```rust
+windows {
+    define void sys_write(ptr h, ptr b, u64 l) {
+        call extern NtWriteFile, ...
+    }
+}
+
+linux {
+    define void sys_write(ptr h, ptr b, u64 l) {
+        call extern write, ...
+    }
+}
+```
+
+The compiler selects the needed block based on `target`.
+
+## `@[target(...)]` — module filter
+
+```rust
+@[target(windows)]
+module win_only;
+
+@[target(linux, arch_linux)]
+module linux_only;
+```
+
+Explicit list (no `not`). If the platform is not in the list, the module is not loaded.
+
+## Cache (`nono.cache.toml`)
+
+```toml
+[dependencies]
+dep1 = { version = "1.0.0", path = "local/path", magic = "a1b2c3d4" }
+dep2 = { version = "2.0.0", url = "https://...", path = "~/.nono/cache/dep2", magic = "e5f6g7h8" }
+self = { version = "1.0.0", path = ".", magic = "i9j0k1l2" }
+```
+
+`magic` — the library hash. `self` — the current project as a dependency. Paths — where it was downloaded.
+
+## `.nano` archive (zip)
+
+```
+module.nano (zip)
+├── nono.toml          ← manifest
+├── objects/           ← .no files (type = "object")
+├── ir/                ← .ir files (type = "ir")
+└── src/               ← .nan files (type = "source")
+```
+
+`type` is mandatory in the archive.
+
+## Meta file for object libraries
+
+```rust
+#std::io::0x250(printf)
+// description on other
+fn printf(Arg1, ..args);
+
+#std::io::Printable::0x550(print)
+// description on other
+fn print();
+```
+
+The address `0x250` is the function offset without a symbol table. Needed for overloads. The IDE uses it as a header.
+
+## Rules
+
+| Aspect | Rule |
+|--------|------|
+| `use` | Explicit import |
+| `std` | A dependency, not built in |
+| `extern` | FFI for DLLs |
+| `lazy_define` | Deferred declaration |
+| `target` | Explicit list |
+| `used` | Module refinement |
+| `magic` | Library hash |

@@ -1,0 +1,200 @@
+# Functions
+
+## Declaration
+
+```rust
+fn add(a: i32, b: i32) -> i32 {
+    ret a + b;
+}
+
+fn greet(name: str) -> void {
+    println("Hello, ", name);
+}
+```
+
+`fn name(arguments) -> return { body }`. `ret` — return a value.
+
+## Return
+
+```rust
+fn add(a: i32, b: i32) -> i32 {
+    ret a + b;          // return a value
+}
+
+fn log(msg: str) -> void {
+    println(msg);
+    ret void;           // explicit void return
+}
+```
+
+`ret` is explicit. `ret void` — for void functions. There is no implicit return.
+
+## Arguments
+
+```rust
+fn foo(a: i32, b: f64, c: str) -> void { }
+```
+
+The type is mandatory. Arguments are passed by value (copy) or by reference (`&`).
+
+## References in arguments
+
+```rust
+fn read(x: &i32) -> i32 { ret x; }        // read
+fn write(x: &mut i32) { x = 10; }         // modify
+```
+
+`&` — reference (read). `&mut` — mutable reference.
+
+## Overloading
+
+```rust
+fn foo(a: i32) -> i32 { ret a; }
+fn foo(a: f64) -> f64 { ret a; }
+```
+
+**Sugar:** overloading is resolved → mangle (`foo_i32`, `foo_f64`). In StrictAst — already `foo_i32`/`foo_f64`.
+
+## Generics
+
+```rust
+fn identity<T>(x: T) -> T {
+    ret x;
+}
+
+let a = identity(42);       // T = i32
+let b = identity("hello");  // T = str
+```
+
+`<T>` — generic parameter. Inferred from the arguments.
+
+## `@[inline]`
+
+```rust
+@[inline]
+fn fast_add(a: i32, b: i32) -> i32 {
+    ret a + b;
+}
+```
+
+The compiler inlines the body at the call site.
+
+## `@[throwed("...")]`
+
+```rust
+@[throwed("may panic on invalid index")]
+fn at(vec: &Vector<i32>, idx: u64) -> i32 {
+    ret vec.at(idx);
+}
+```
+
+Marker: the function may raise an error (panic).
+
+## `@[prebuild]`
+
+```rust
+@[prebuild]
+fn factorial(n: i32) -> i32 {
+    if (n <= 1) { ret 1; }
+    ret n * factorial(n - 1);
+}
+
+static FACT: i32 = factorial(5);   // compile-time → 120
+```
+
+Evaluated at compile-time. Static operations only.
+
+## `@[pregen]`
+
+```rust
+@[pregen]
+pub fn GenSome(i: i32) -> Vec<i32> { ... }
+```
+
+Generates data into statics (`.rdata`/`.data`). Arguments must be static only. Implicit copying onto the stack is allowed.
+
+## `@[export]`
+
+```rust
+@[export]
+fn some(foo: Foo) -> i32 { ... }
+```
+
+Classic model (C ABI): field order is fixed, enum size is fixed.
+
+## `@[unsafe]`
+
+```rust
+@[unsafe]
+fn raw_read(p: ptr) -> u64 { ... }
+```
+
+Warning in debug (via `impl Flag`). In release — nothing.
+
+## `@[cold]` / `@[hot]` / `@[naked]`
+
+```rust
+@[cold] fn error_handler() { ... }   // rarely called
+@[hot]  fn hot_path() { ... }        // frequently called
+@[naked] fn naked_fn() { ... }       // no prologue/epilogue
+```
+
+## Static methods
+
+```rust
+impl Pair<T, U> {
+    fn new(first: T, second: U) -> Pair<T, U> {
+        ret Pair { first: first, second: second };
+    }
+}
+
+let p = Pair::new(1, 2);
+```
+
+## `extern` (FFI)
+
+```rust
+extern "ntdll" s32 NtWriteFile(
+    ptr FileHandle,
+    ptr Event,
+    ptr ApcRoutine,
+    ptr ApcContext,
+    ptr IoStatusBlock,
+    ptr Buffer,
+    u32 Length,
+    ptr ByteOffset,
+    ptr Key
+);
+```
+
+Calling external functions from a DLL.
+
+## `lazy_define`
+
+```rust
+lazy_define void puts(ptr s);
+```
+
+Deferred declaration — implementation later (in a platform block or another module).
+
+## `MayConstant`
+
+```rust
+spec MayConstant {
+    fn is_const(&this) -> bool;
+}
+```
+
+Implemented by `Function`, `Var`, `Expression`. Lets `ConstantResolver` know what can be folded.
+
+## Rules
+
+| Aspect | Rule |
+|--------|------|
+| Return | `ret` (explicit), `ret void` |
+| Arguments | Type is mandatory |
+| References | `&` (read), `&mut` (modify) |
+| Overloading | Sugar → mangle |
+| Generics | `<T>`, inferred |
+| Inline | `@[inline]` |
+| Errors | `@[throwed(...)]` |

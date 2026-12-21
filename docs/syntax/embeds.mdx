@@ -1,0 +1,143 @@
+# Embed — compile-time блоки
+
+## Синтаксис
+
+```rust
+static DATA: str = embed { str, "data.txt" };
+static BYTES: ptr = embed { bytes, "data.bin" };
+static IS_WIN: bool = embed { cfg, "windows" };
+static VER: str = embed { env, "VERSION" };
+static POS: InFilePosition = embed { pos };
+```
+
+`embed { ... }` — compile-time блок. Как `ir { }`, но для данных. Данные вставляются в `.rdata`/`.data`.
+
+## Формы
+
+| Форма | Возвращает | Описание |
+|-------|------------|----------|
+| `embed { str, "file" }` | `str` | Текст из файла (compile-time len) |
+| `embed { bytes, "file" }` | `ptr` | Бинарные данные |
+| `embed { cfg, "windows" }` | `bool` | Проверка платформы |
+| `embed { env, "VAR" }` | `str \| null` | Переменная окружения |
+| `embed { pos }` | `InFilePosition` | `{filename, line, column}` |
+| `embed { code, "file" }` | — | Вставка кода из файла |
+| `embed { stringify, expr }` | `str` | Код как строка |
+| `embed { debug, level }` | `EmbedDebugLevel` | Уровень отладки |
+| `embed { format, fmt, ...args }` | `String` | Compile-time разбор формата |
+
+## `embed { str }`
+
+```rust
+static DATA: str = embed { str, "data.txt" };
+```
+
+Читает файл, вставляет в `.rdata`. Длина известна compile-time (`str.len()` — константа).
+
+## `embed { bytes }`
+
+```rust
+static BYTES: ptr = embed { bytes, "data.bin" };
+```
+
+Бинарные данные. Возвращает `ptr` (byte*).
+
+## `embed { cfg }`
+
+```rust
+static IS_WIN: bool = embed { cfg, "windows" };
+
+if (IS_WIN) { ... }
+```
+
+Проверка платформы на этапе компиляции. Возвращает `bool`.
+
+## `embed { env }`
+
+```rust
+static VER: str = embed { env, "VERSION" };
+
+if (VER != null) {
+    println("Version: ", VER);
+}
+```
+
+Переменная окружения. Если не задана — `null` (не ошибка компиляции).
+
+## `embed { pos }`
+
+```rust
+static POS: InFilePosition = embed { pos };
+// POS.filename, POS.line, POS.column
+```
+
+Позиция в исходнике. `InFilePosition` — структура `{filename, line, column}`.
+
+## `embed { code }`
+
+```rust
+embed { code, "gen.nan" };
+```
+
+Вставляет код из файла (как `ir { }`, но из файла). Опасно — использовать осознанно.
+
+## `embed { stringify }`
+
+```rust
+static EXPR: str = embed { stringify, x + 1 };
+// → "x + 1"
+```
+
+Превращает выражение в строку. Полезно для отладки/логов.
+
+## `embed { debug, level }`
+
+```rust
+enum EmbedDebugLevel {
+    Expr,   // "expr"
+    Line,   // "line"
+    Block,  // "block"
+    Func,   // "func"
+    File,   // "file"
+}
+
+static L: EmbedDebugLevel = embed { debug, level };
+```
+
+Уровень отладки. Возвращает `EmbedDebugLevel`.
+
+## `embed { format }`
+
+```rust
+#[inline]
+pub fn format(#[raw] fmt: const *str, #[pack()] args: tuple) -> String {
+    embed { format, fmt, ...args };
+}
+
+let s = format("Hello, {}!", name);
+```
+
+Compile-time разбор формата. `#[raw]` — `fmt` как есть. `#[pack()]` — аргументы в tuple.
+
+## `concat` — встроенное склеивание
+
+```rust
+static GREETING: str = "Hello, " "World!";   // → "Hello, World!"
+```
+Рядом стоящие строковые литералы склеиваются compile-time (как в C++). Только константы.
+
+```rust
+static GREETING: str = embed { str, "data1.txt" } embed { str, "data2.txt" };
+```
+Даже embed возвращающие статические строки имеют встроенный concat
+
+## Правила
+
+| Аспект | Правило |
+|--------|---------|
+| Синтаксис | `embed { kind, args... }` |
+| Время | Compile-time |
+| Данные | В `.rdata` / `.data` |
+| `env` | `null` если не задана |
+| `code` | Опасно, осознанно |
+| `concat` | Только литералы |

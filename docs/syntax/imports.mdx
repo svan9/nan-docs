@@ -1,0 +1,213 @@
+# Импорты и модули
+
+## Модуль
+
+Модуль — это **проект** (не файл). Один модуль может содержать много `.nan` файлов.
+
+```
+project/
+├── nono.toml        ← манифест модуля
+├── src/
+│   ├── main.nan
+│   ├── utils.nan
+│   └── foo/
+│       └── some.nan
+└── build/
+    ├── foo.no       ← собранный модуль foo
+    ├── src.no       ← собранный модуль src
+    └── app.exe
+```
+
+**Правило:** `nanc build src/` — только 1 уровень. `nono build` — рекурсивно, все модули.
+
+## Импорт
+
+```rust
+use std;
+use std::io::{print, println};
+use std::collections::Vector;
+use "./utils" as Utils;
+use foo::some::SomeType;
+```
+
+**Правила:**
+- `use std;` — импорт всего модуля
+- `use std::io::println;` — конкретный символ
+- `use std::io::{print, println};` — несколько через `{ }`
+- `use "./utils" as Utils;` — относительный путь + алиас
+- `use foo::some::SomeType;` — путь через модули
+
+## Пути поиска
+
+1. Относительно текущего файла (`./`, `../`)
+2. `LIBPATH` (переменная окружения)
+3. `<compiler>/libs/<name>/` (встроенные библиотеки)
+
+```rust
+use std;              // → <compiler>/libs/std/
+use mylib;            // → LIBPATH/mylib/ или ./mylib/
+```
+
+## `nono.toml` — манифест модуля
+
+```toml
+[module]
+id = "src"
+version = "1.0.0"
+name = "My App"
+author = "Author"
+target = ["windows", "linux"]
+type = "source"
+
+[dependencies]
+foo = { path = "src/foo", type = "source" }
+std = { version = "1.0.0", type = "nan-object" }
+```
+
+**Поля `[module]`:**
+
+| Поле | Обязательное | Описание |
+|------|--------------|----------|
+| `id` | ✅ | Уникальный идентификатор |
+| `version` | ✅ | Версия |
+| `name` | ❌ | Отображаемое имя |
+| `author` | ❌ | Автор |
+| `target` | ✅ | Платформы |
+| `type` | ✅ | `"object"` / `"ir"` / `"source"` |
+
+**Поля `[dependencies]`:**
+
+| Поле | Описание |
+|------|----------|
+| `version` | Версия зависимости |
+| `path` | Локальный путь |
+| `url` | URL источника |
+| `type` | `"source-code"` (default) / `"dll"` / `"nan-object"` |
+| `used` | Уточнение используемых модулей (pathLike) |
+
+## `used` — уточнение модулей
+
+```toml
+[dependencies]
+mylib = { version = "1.0.0", used = ["core", "net::http"] }
+```
+
+Позволяет указать, какие модули из зависимости реально используются. DCE удалит неиспользуемое.
+
+## `std` — обычная зависимость
+
+`std` **не встроен** в компилятор. Это обычная зависимость:
+
+```toml
+[dependencies]
+std = { version = "1.0.0", type = "nan-object" }
+```
+
+- `nono new` / `nono init` — добавляет `std` по умолчанию
+- Пользователь может удалить `std`
+- Другие модули могут зависеть от `std` (транзитивно)
+
+## `extern` — FFI
+
+```rust
+extern "ntdll" s32 NtWriteFile(
+    ptr FileHandle,
+    ptr Event,
+    ptr ApcRoutine,
+    ptr ApcContext,
+    ptr IoStatusBlock,
+    ptr Buffer,
+    u32 Length,
+    ptr ByteOffset,
+    ptr Key
+);
+```
+
+Вызов функций из DLL. Имя библиотеки — строка. Аргументы — типы.
+
+## `lazy_define` — отложенное объявление
+
+```rust
+lazy_define void puts(ptr s);
+```
+
+Объявление без реализации. Реализация — позже (в платформенном блоке или другом модуле).
+
+## Платформенные блоки
+
+```rust
+windows {
+    define void sys_write(ptr h, ptr b, u64 l) {
+        call extern NtWriteFile, ...
+    }
+}
+
+linux {
+    define void sys_write(ptr h, ptr b, u64 l) {
+        call extern write, ...
+    }
+}
+```
+
+Компилятор выбирает нужный блок по `target`.
+
+## `@[target(...)]` — фильтр модулей
+
+```rust
+@[target(windows)]
+module win_only;
+
+@[target(linux, arch_linux)]
+module linux_only;
+```
+
+Явное перечисление (без `not`). Если платформа не в списке — модуль не загружается.
+
+## Кэш (`nono.cache.toml`)
+
+```toml
+[dependencies]
+dep1 = { version = "1.0.0", path = "local/path", magic = "a1b2c3d4" }
+dep2 = { version = "2.0.0", url = "https://...", path = "~/.nono/cache/dep2", magic = "e5f6g7h8" }
+self = { version = "1.0.0", path = ".", magic = "i9j0k1l2" }
+```
+
+`magic` — хэш библиотеки. `self` — текущий проект как зависимость. Пути — куда скачало.
+
+## Архив `.nano` (zip)
+
+```
+module.nano (zip)
+├── nono.toml          ← манифест
+├── objects/           ← .no файлы (type = "object")
+├── ir/                ← .ir файлы (type = "ir")
+└── src/               ← .nan файлы (type = "source")
+```
+
+`type` обязателен в архиве.
+
+## Meta-файл для object-библиотек
+
+```rust
+#std::io::0x250(printf)
+// description on other
+fn printf(Arg1, ..args);
+
+#std::io::Printable::0x550(print)
+// description on other
+fn print();
+```
+
+Адрес `0x250` — смещение функции без таблицы символов. Нужно для перегрузок. IDE использует как заголовок.
+
+## Правила
+
+| Аспект | Правило |
+|--------|---------|
+| `use` | Явный импорт |
+| `std` | Зависимость, не встроен |
+| `extern` | FFI для DLL |
+| `lazy_define` | Отложенное объявление |
+| `target` | Явное перечисление |
+| `used` | Уточнение модулей |
+| `magic` | Хэш библиотеки |

@@ -1,0 +1,157 @@
+# Методы
+
+## Определение
+
+```rust
+impl Circle {
+    fn area(&this) -> f64 {
+        ret PI * this.radius * this.radius;
+    }
+}
+```
+
+Метод — функция внутри `impl`. Первый параметр `&this` — ссылка на объект.
+
+## Вызов
+
+```rust
+let c = Circle { radius: 5.0 };
+let a = c.area();          // в сахаре
+let a = Circle::area(&c);  // в строгом режиме
+```
+
+В строгом режиме `c.area()` → `Circle::area(&c)`.
+
+## `this` и `&this`
+
+| Форма | Что значит |
+|-------|------------|
+| `&this` | Ссылка на объект (чтение) |
+| `&mut this` | Ссылка на объект (изменение) |
+| `this` | Владение (move) |
+
+```rust
+fn get(&this) -> i32 { ret this.x; }        // чтение
+fn set(&mut this, v: i32) { this.x = v; }   // изменение
+```
+
+## Статические методы
+
+```rust
+impl Pair<T, U> {
+    fn new(first: T, second: U) -> Pair<T, U> {
+        ret Pair { first: first, second: second };
+    }
+}
+
+let p = Pair::new(1, 2);   // статический вызов
+```
+
+## Методы расширения (`impl` для типа)
+
+```rust
+impl int {
+    fn plus_one(&this) -> int {
+        ret this + 1;
+    }
+}
+
+let x = 5;
+let y = x.plus_one();   // → 6
+```
+
+`impl` можно писать для **любого** типа (встроенного, структуры, enum).
+
+## `impl` для spec
+
+```rust
+impl Circle for Shape {
+    fn area(&this) -> f64 { ... }
+}
+```
+
+Реализует `spec Shape` для `Circle`.
+
+## Несколько spec
+
+```rust
+impl MyType for Spec1, Spec2 {
+    fn method1(&this) { ... }
+    fn method2(&this) { ... }
+}
+```
+
+Один `impl` — несколько spec через запятую.
+
+## `impl` spec для spec
+
+```rust
+impl Poll<T> for Clone {
+    fn clone(&this) -> Poll<T> { ... }
+}
+```
+
+Реализует `Clone` для **всех** типов, реализующих `Poll<T>`.
+
+## `optional` методы
+
+```rust
+spec Flag {
+    @[inline]
+    optional fn before();
+}
+
+impl MyFlag for Flag {
+    // before не обязателен — пусто
+}
+```
+
+`optional` — не обязательно реализовывать. Если не реализовано — пусто.
+
+## `@[inline]` в spec
+
+```rust
+spec Flag {
+    @[inline]
+    optional fn before();
+}
+
+impl MyFlag for Flag {
+    fn before() { ... }   // @[inline] наследуется
+}
+```
+
+Флаг в spec — наследуется реализацией.
+
+## `before`/`after` (spec-level hooks)
+
+```rust
+spec Flag {
+    @[inline] optional fn before();
+    @[inline] optional fn after();
+}
+
+impl MyFlag for Flag {
+    fn before() { println("before entry"); }
+    fn after() { println("after entry"); }
+}
+```
+
+`before`/`after` — вставляются в `entry` (inline).
+
+## Операторы
+
+```rust
+impl Foo {
+    fn add(&this, other: &Foo) -> Foo { ... }
+}
+```
+
+Операторы — через методы (`Foo::add`). Перегрузка — sugar → mangle (`foo_i32`).
+
+## Лямбды как методы
+
+```rust
+let f = |x: i32| x + 1;
+f.then(|x| x * 2);   // цепочка, компилятор сворачивает
+```

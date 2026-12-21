@@ -1,0 +1,14 @@
+{
+  "item.label.Документация": {
+    "message": "Documentation",
+    "description": "Navbar item with label Документация"
+  },
+  "title": {
+    "message": "Nanc",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "Nanc",
+    "description": "The alt text of navbar logo"
+  }
+}

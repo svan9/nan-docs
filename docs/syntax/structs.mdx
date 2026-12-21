@@ -1,0 +1,139 @@
+# Структуры
+
+## Объявление
+
+```rust
+struct Point {
+    x: i32,
+    y: i32,
+}
+```
+
+## Создание
+
+```rust
+let p = Point { x: 10, y: 20 };
+```
+
+## Доступ к полям
+
+```rust
+let px = p.x;
+p.x = 30;
+```
+
+## Методы
+
+```rust
+impl Point {
+    fn new(x: i32, y: i32) -> Point {
+        ret Point { x: x, y: y };
+    }
+
+    fn sum(&this) -> i32 {
+        ret this.x + this.y;
+    }
+}
+```
+
+Вызов: `p.sum()` или `Point::sum(&p)`.
+
+`This&(...)` — конструктор. `@gen` — генерируется компилятором.
+
+## Generic
+
+```rust
+struct Pair<T, U> {
+    first: T,
+    second: U,
+}
+
+impl<T, U> Pair<T, U> {
+    fn new(first: T, second: U) -> Pair<T, U> {
+        ret Pair { first: first, second: second };
+    }
+}
+```
+
+## Выравнивание и перестановка полей
+
+**По умолчанию:** компилятор **переставляет поля** для оптимизации.
+
+```rust
+struct Foo {
+    a: i32,
+    b: i64,
+    c: bool,
+}
+// → { b, a, c } (по размеру)
+```
+
+**С `@[export]`:** порядок **фиксирован** (C ABI).
+
+```rust
+@[export]
+struct Foo {
+    a: i32,
+    b: i64,
+    c: bool,
+}
+// → { a, b, c } (как написано)
+```
+
+| Флаг | Порядок полей | Для чего |
+|------|---------------|----------|
+| без флага | переставлен | оптимизация |
+| `@[export]` | как написано | FFI / C ABI |
+
+## Указатели на структуры
+
+```rust
+let p: Point` = &point;   // типизированный указатель
+let px = p.x;              // авто-разыменование
+p.x = 30;                  // авто-разыменование
+```
+
+## Вложенные структуры
+
+```rust
+struct Player {
+    name: String,
+    pos: Point,
+}
+
+let pl = Player { name: "hero", pos: Point { x: 0, y: 0 } };
+let px = pl.pos.x;
+```
+
+## Специальные поля (аннотации)
+
+```rust
+$[Loggable { level: Debug }]
+struct Player {
+    name: String,
+}
+
+// Разворачивается:
+struct Player {
+    name: String,
+    __ann_Loggable_level: LogLevel,
+}
+```
+
+Аннотации `$[...]` разворачиваются в поля `__ann_*`. В строгом режиме — через `impl`.
+
+## Реализация spec
+
+```rust
+spec Shape {
+    fn area(&this) -> f64;
+}
+
+impl Circle for Shape {
+    fn area(&this) -> f64 {
+        ret PI * this.radius * this.radius;
+    }
+}
+```
+
+Несколько spec: `impl Circle for Shape, Clone, Display`.

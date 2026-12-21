@@ -1,0 +1,200 @@
+# Функции
+
+## Объявление
+
+```rust
+fn add(a: i32, b: i32) -> i32 {
+    ret a + b;
+}
+
+fn greet(name: str) -> void {
+    println("Hello, ", name);
+}
+```
+
+`fn имя(аргументы) -> возврат { тело }`. `ret` — возврат значения.
+
+## Возврат
+
+```rust
+fn add(a: i32, b: i32) -> i32 {
+    ret a + b;          // возврат значения
+}
+
+fn log(msg: str) -> void {
+    println(msg);
+    ret void;           // явный возврат void
+}
+```
+
+`ret` — явный. `ret void` — для void-функций. Неявного возврата нет.
+
+## Аргументы
+
+```rust
+fn foo(a: i32, b: f64, c: str) -> void { }
+```
+
+Тип обязателен. Аргументы — по значению (копия) или по ссылке (`&`).
+
+## Ссылки в аргументах
+
+```rust
+fn read(x: &i32) -> i32 { ret x; }        // чтение
+fn write(x: &mut i32) { x = 10; }         // изменение
+```
+
+`&` — ссылка (чтение). `&mut` — изменяемая ссылка.
+
+## Перегрузка
+
+```rust
+fn foo(a: i32) -> i32 { ret a; }
+fn foo(a: f64) -> f64 { ret a; }
+```
+
+**Сахар:** перегрузка разрешается → mangle (`foo_i32`, `foo_f64`). В StrictAst — уже `foo_i32`/`foo_f64`.
+
+## Generic
+
+```rust
+fn identity<T>(x: T) -> T {
+    ret x;
+}
+
+let a = identity(42);       // T = i32
+let b = identity("hello");  // T = str
+```
+
+`<T>` — generic-параметр. Выводится из аргументов.
+
+## `@[inline]`
+
+```rust
+@[inline]
+fn fast_add(a: i32, b: i32) -> i32 {
+    ret a + b;
+}
+```
+
+Компилятор встраивает тело на место вызова.
+
+## `@[throwed("...")]`
+
+```rust
+@[throwed("may panic on invalid index")]
+fn at(vec: &Vector<i32>, idx: u64) -> i32 {
+    ret vec.at(idx);
+}
+```
+
+Маркер: функция может вызвать ошибку (панику).
+
+## `@[prebuild]`
+
+```rust
+@[prebuild]
+fn factorial(n: i32) -> i32 {
+    if (n <= 1) { ret 1; }
+    ret n * factorial(n - 1);
+}
+
+static FACT: i32 = factorial(5);   // compile-time → 120
+```
+
+Вычисляется на этапе компиляции. Только статические операции.
+
+## `@[pregen]`
+
+```rust
+@[pregen]
+pub fn GenSome(i: i32) -> Vec<i32> { ... }
+```
+
+Генерирует данные в статику (`.rdata`/`.data`). Аргументы — только статические. Неявное копирование на стек разрешено.
+
+## `@[export]`
+
+```rust
+@[export]
+fn some(foo: Foo) -> i32 { ... }
+```
+
+Классическая модель (C ABI): порядок полей фиксирован, размер enum фиксирован.
+
+## `@[unsafe]`
+
+```rust
+@[unsafe]
+fn raw_read(p: ptr) -> u64 { ... }
+```
+
+Предупреждение в debug (через `impl Flag`). В release — ничего.
+
+## `@[cold]` / `@[hot]` / `@[naked]`
+
+```rust
+@[cold] fn error_handler() { ... }   // редко вызывается
+@[hot]  fn hot_path() { ... }        // часто вызывается
+@[naked] fn naked_fn() { ... }       // без пролога/эпилога
+```
+
+## Статические методы
+
+```rust
+impl Pair<T, U> {
+    fn new(first: T, second: U) -> Pair<T, U> {
+        ret Pair { first: first, second: second };
+    }
+}
+
+let p = Pair::new(1, 2);
+```
+
+## `extern` (FFI)
+
+```rust
+extern "ntdll" s32 NtWriteFile(
+    ptr FileHandle,
+    ptr Event,
+    ptr ApcRoutine,
+    ptr ApcContext,
+    ptr IoStatusBlock,
+    ptr Buffer,
+    u32 Length,
+    ptr ByteOffset,
+    ptr Key
+);
+```
+
+Вызов внешних функций из DLL.
+
+## `lazy_define`
+
+```rust
+lazy_define void puts(ptr s);
+```
+
+Отложенное объявление — реализация позже (в платформенном блоке или другом модуле).
+
+## `MayConstant`
+
+```rust
+spec MayConstant {
+    fn is_const(&this) -> bool;
+}
+```
+
+Реализуют `Function`, `Var`, `Expression`. Позволяет `ConstantResolver` знать, что можно свернуть.
+
+## Правила
+
+| Аспект | Правило |
+|--------|---------|
+| Возврат | `ret` (явно), `ret void` |
+| Аргументы | Тип обязателен |
+| Ссылки | `&` (чтение), `&mut` (изменение) |
+| Перегрузка | Sugar → mangle |
+| Generic | `<T>`, выводится |
+| Inline | `@[inline]` |
+| Ошибки | `@[throwed(...)]` |

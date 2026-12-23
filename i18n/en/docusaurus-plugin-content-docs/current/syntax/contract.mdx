@@ -1,0 +1,35 @@
+# Contracts
+
+Contracts are an extension for types and consume runtime.
+
+```rust
+fn foo(x: u32'[>32, <75; 0]) -> u32 {
+	ret 52;
+}
+```
+strict mode:
+```rust
+fn foo(x: u32) -> u32 {
+	if !(x > 32 && < 75) {
+		ret 0;
+	}
+	ret 52;
+}
+```
+In this case, if the checks for the type are not passed, it returns the default value.
+
+```rust
+fn foo(x: u32'[>32, <75]) -> u32 {
+	ret 52;
+}
+```
+strict mode:
+```rust
+#[throwed]
+fn foo(x: u32) -> u32 {
+	if !(x > 32 && < 75) {
+		panic("x is invalid for the contract type", mark_type(x));
+	}
+	ret 52;
+}
+```

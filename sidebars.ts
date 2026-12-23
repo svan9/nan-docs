@@ -23,6 +23,8 @@ const sidebars: SidebarsConfig = {
         "syntax/embeds",
         "syntax/imports",
         "syntax/intro",
+        "syntax/contract",
+        "syntax/errors",
       ],
     },
   ],

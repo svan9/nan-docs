@@ -20,14 +20,6 @@ It is also possible to apply a flag to an entire file:
 ...
 ```
 
-## Strict mode
-
-In strict mode there are only **two** flags:
-- `@[inline]`
-- `@[throwed(...)]`
-
-The rest are metadata available in sugar.
-
 ## Optimization
 
 | Flag | What it does |
@@ -72,8 +64,15 @@ The rest are metadata available in sugar.
 
 | Flag | What it does |
 |------|--------------|
+| `@[pack<T?>()]` | packs everything remaining for the arguments into the type `tuple<T>` |
+
+## Special
+
+| Flag | What it does |
+|------|--------------|
 | `@[prebuild]` | Function is evaluated at compile-time |
 | `@[pregen]` | Generate data into statics |
+| `@[global]` | global section, for all modules above or below |
 
 ## Removed in strict mode
 

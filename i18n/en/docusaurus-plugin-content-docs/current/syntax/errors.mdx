@@ -1,0 +1,22 @@
+# Error handling
+
+To trigger a fatal error, an inline function from `std` is used: `panic`
+
+```rust
+#[inline, global]
+pub fn panic<T>(what: &str, #[pack<T>()] marks: tuple<T>) {
+	embed { panic_here, what, marks}
+}
+```
+
+Here we pay attention to the flags `inline` and `global`:
+- `inline` — fully makes the function inlinable; at later stages of strict mode it expands into ordinary code
+- `global` — makes the function fully global without imports, works within the module
+
+Helper functions:
+```rust
+#[inline, global]
+pub fn mark_type<T: u32>(#[pack<T>()] x: tuple<T>) {
+	embed { mark type, ...x }
+}
+```

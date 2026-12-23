@@ -1,0 +1,20 @@
+# Обработка ошибкок
+для вызова фатальной ошибки используеться inline функции из std `panic`
+```rust
+#[inline, global]
+pub fn panic<T>(what: &str, #[pack<T>()] marks: tuple<T>) {
+	embed { panic_here, what, marks}
+}
+```
+
+в данном случае обращаем внимание на флаги `inline` и `global`
+- `inline` - полностью делает функцию встраиваемой в поздей стадии strict mode разворачиваються до обычного кода 
+- `global` - делает функцию полностью глобальной без импортов, работает в модуле  
+
+функции помошники:
+```rust
+#[inline, global]
+pub fn mark_type<T: u32>(#[pack<T>()] x: tuple<T>) {
+	embed { mark type, ...x }
+}
+```

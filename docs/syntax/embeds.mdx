@@ -25,6 +25,8 @@ static POS: InFilePosition = embed { pos };
 | `embed { stringify, expr }` | `str` | Код как строка |
 | `embed { debug, level }` | `EmbedDebugLevel` | Уровень отладки |
 | `embed { format, fmt, ...args }` | `String` | Compile-time разбор формата |
+| `embed { panic_here, what, ...}` | `throw` | вызывает полный выход из программы с panic ошибкой |
+| `embed { mark type, ...tuple}` | `Compile-Time-String` | маркирует всё, что в tuple, поддержка `type` \| `name` \| `file` \| `module` |
 
 ## `embed { str }`
 

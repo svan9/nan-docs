@@ -1,0 +1,118 @@
+# Data types
+
+## Primitive types
+
+| Type | Size | Iconic | Description |
+|-----|--------|----------|----------|
+| `s8` | 1 | ✅ | Signed integer |
+| `s16` | 2 | ✅ | Signed integer |
+| `s32` | 4 | ✅ | Signed integer |
+| `s64` | 8 | ✅ | Signed integer |
+| `u8` | 1 | ❌ | Unsigned integer |
+| `u16` | 2 | ❌ | Unsigned integer |
+| `u32` | 4 | ❌ | Unsigned integer |
+| `u64` | 8 | ❌ | Unsigned integer |
+| `f32` | 4 | — | Floating point |
+| `f64` | 8 | — | Floating point |
+| `bool` | 1 | — | `true` / `false` |
+| `char` | 1 | — | UTF-8 character |
+| `void` | 0 | — | There is no value |
+
+## Pointers
+
+| Type | Description |
+|-----|----------|
+| `Type`` | Typed pointer |
+| `ptr` | `byte*` (sequence of bytes) |
+| `ptr u8` | Pointer to `u8' (optional) |
+| `_`` | Universal (`any`) |
+| `mut ptr` | Mutable pointer |
+
+`*` is not used. `ptr` = `byte*`.
+
+## Lines
+
+| Type | Where | Size | Ownership |
+|-----|-----|--------|----------|
+| `str` | compile-time | `{ptr, len}` | no |
+| `String` | runtime (heap) | `{ptr, len, cap}` | yes |
+| `&str` | pointer to `str`/slice of `String` | 8 bytes | none |
+
+`str.len()` is a constant (compile-time). The zero terminator is for compatibility.
+
+## Arrays
+
+```rust
+[T; N] // static array, compile-time size
+[T] // dynamic array (link + size)
+``
+
+`[T; N]` is not a link, but a static array.
+
+## Tuples
+
+```rust
+(T1, T2, T3)   // tuple, compile-time size, immutable, mixed types
+```
+
+## Structures
+
+```rust
+struct Point {
+    x: i32,
+    y: i32,
+}
+```
+
+- By default — **rearrangement of fields** (optimization)
+- `@[export]` — classical order (C ABI)
+
+## Transfers
+
+```rust
+enum Color { Red, Green, Blue }        // tag minimum (u8)
+enum Status(u32) { Ok, Error }         // fixed u32 tag
+enum Result<T, E>(u32) { // generic + tag
+    Ok(T),
+    Err(E),
+}
+```
+
+Order: `enum` → name →`<generic>` → `(tag size)` → `{ options }`.
+
+## `type' — type alias
+
+```rust
+type U256 = BigInt<4>;
+type Callback = fn(i32) -> bool;
+type Pair = (i32, f64);
+```
+
+`type` creates an alias** for an existing type. Not a new type, but a synonym.
+
+## `any`
+
+```rust
+Container<T = any> // ✅ generic parameter only
+let x: any = 5; // ❌ any — not a value type
+```
+
+`any` — only for generic. Not an independent type.
+
+## `null`
+
+``rust
+let p: i32` = null; // null — hidden type-flag
+```
+
+`null` is not the address 0, but the "no value" flag. You can't read it.
+
+## Special types
+
+| Type | Description |
+|-----|----------|
+| `InFilePosition` | `{filename, line, column}` (from `embed {pos }`) |
+| `EmbedDebugLevel` | `Expr`/`Line`/`Block`/`Func`/`File` |
+| `Promise<T>` | Asynchronous result |
+| `Atomic<T>` | Atomic type |
+| `Mutex<T>` | The mutex |

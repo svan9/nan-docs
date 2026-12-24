@@ -1,0 +1,121 @@
+# Flags
+
+## Syntax
+
+```rust
+@[inline]
+fn fast() { ... }
+
+@[throwed("may panic")]
+fn at(v: &Vector, i: u64) -> i32 { ... }
+
+@[export]
+struct Header { ... }
+```
+
+The flag is a directive to the compiler. Does not generate a code, does not get into the symbol table.
+It is also possible to apply the flag to the entire file. 
+```rust
+#![no_mangle]
+...
+```
+
+## Optimization
+
+| Flag | What does |
+|------|------------|
+| `@[inline]` | Embed the body in the place of the call |
+| `@[cold]` | Rarely called (branch optimization) |
+| `@[hot]` | Frequently called |
+| `@[naked]` | Without prologue / epilogue |
+
+## ABI / linking
+
+| Flag | What does |
+|------|------------|
+| `@[export]` | Classical model (C ABI, fixed enum size, field order) |
+| `@[no_mangle]` | Don't mangle the name |
+| `@[weak]` | Weak link |
+
+## Security / Mode
+
+| Flag | What does |
+|------|------------|
+| `@[trust]` | Disable complex checks (critical ones remain) |
+| `@[unsafe]` | Warning in debug (via `impl Flag`) |
+| `@[allow(dead_code)]` | Do not delete DCE |
+| `@[deprecated("...")]` | Warning when using |
+
+## Platform
+
+| Flag | What does |
+|------|------------|
+| `@[target(windows)]` | Windows only |
+| `@[target(linux, arch_linux)]` | Explicit enumeration (without `not`) |
+
+## Visibility of names
+
+| Flag | What does |
+|------|------------|
+| `@[short]` | Short names inside the module |
+| `@[expand]` | Short names on the outside |
+
+## Compile-time
+
+| Flag | What does |
+|------|------------|
+| `@[pack<T?>()]` | packs all that is left for the arguments into the tuple<T> type |
+
+## Special
+
+| Flag | What does |
+|------|------------|
+| `@[prebuild]` | The function is calculated by compile-time |
+| `@[pregen]` | Generating data into static |
+| `@[global]` | global section, for all modules above or below |
+
+## Cleaned in strict
+
+| Flag | Replacement |
+|------|--------|
+| `@[eq()]` | `impl eq` |
+| `@[clone()]` | `impl clone` |
+| `@[hash()]` | `impl hash` |
+| `@[default()]` | `impl default` |
+
+Everything that generates the code is via 'impl'. Flags are metadata only.
+
+## `@[unsafe]` and `impl Flag`
+
+```rust
+impl unsafe for std::prog::Flag {
+    fn debug(info: FunctionInfo) {
+        std::print("warning: calling unsafe ", info.name);
+    }
+}
+```
+
+There is a warning in debug. In release — `debug()` does not exist (DCE).
+
+## `before`/`after` (spec-level hooks)
+
+```rust
+spec Flag {
+    @[inline]
+    optional fn before();
+    @[inline]
+    optional fn after();
+}
+```
+
+`before`/`after` — are inserted into the `entry` (inline). `optional` — you don't have to implement it.
+
+## Rules
+
+| Aspect | Rule |
+|--------|---------|
+| Syntax | `@[flag]` or `@[flag(args)]` |
+| Strict Mode | Only `@[inline]`, `@[thrown(...)]` |
+| Metadata | The rest is optional |
+| Inheritance | `@[inline]` in spec → inherited by impl |
+| Conflicts | `@[inline(always)]` + `@[inline(never)]` → error |

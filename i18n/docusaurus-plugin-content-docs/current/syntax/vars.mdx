@@ -1,0 +1,83 @@
+# Variables
+## Ad
+
+``rust
+let x = 42; // immutable
+let mut y = 10; // mutable
+const PI = 3.14; // constant (compile-time)
+static X: i32 = 42; // static (read-only)
+global G: Foo = Foo::new(); // global (read-write)
+``
+
+
+## Types
+
+| Keyword | Read | Write | Where |
+|----------------|--------|--------|-----|
+| `let` | ✅ | ❌ | stack |
+| `let mut ` | ✅ | ✅ | stack |
+| `const` | ✅ | ❌ | compile-time |
+| `static` | ✅ | ❌ | `.data`/`.rdata` |
+| `global` | ✅ | ✅ | `.data`/`.bss` |
+
+## Pointers
+
+``rust
+ptr p; // byte* (universal)
+ptr u8 p; // pointer to u8
+u8` p; // typed pointer
+_` p; // any
+mut ptr p; // mutable pointer
+``
+
+`*` is not used. `ptr` = byte*. `Type`` = typed.
+
+## Auto-dereference
+
+```rust
+let x = 42;
+let p = &x;
+let y = p; // y = *p (automatically)
+p = 10; // *p = 10 (automatically)
+``
+
+## `null`
+
+``rust
+let p: i32` = null; // null — hidden type-flag
+let q = p; // ❌ error: null cannot be read
+p = 10; // ✅ only in trust mode
+```
+
+`null` is not the address 0, but the "no value" flag.
+
+## Lines
+
+```rust
+let s: str = "hello";       // compile-time {ptr, len}
+let t: String = String::new("hello");  // runtime {ptr, len, cap}
+let r: &str = &t; // pointer to String
+```
+
+`str.len()` is a constant (compile-time).
+
+## Arrays
+
+``rust
+let a: [u8; 4096]; // static array (not a link)
+let b: [i32; 10] = [0; 10]; // initialized
+```
+
+`[T; N]` is a static array, the size is compile-time.
+
+## Ownership
+
+``rust
+let s = String::new("hello");
+let s2 = s; // move (s is no longer available)
+let s3 = s.clone(); // copy (ref_count +1)
+``
+
+- `ref` — temporary link (+1/-1)
+- `move` — transfer of ownership
+- `clone' — copy

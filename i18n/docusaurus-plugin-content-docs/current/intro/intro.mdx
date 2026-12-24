@@ -1,0 +1,95 @@
+# About the language
+[content](#content)
+
+The nan language was created as an alternative to c++ and rust, with the same security but also ease of c++.
+
+
+## Goal
+
+Nan is a system programming language that combines:
+- **The simplicity of C/C++** — without hidden magic, without complex abstractions
+- **Rust Security** — no UB, no dangling links, no data races
+- **Small binary** — without heavy libraries (libc/libcpp)
+- **Clarity** — "as it is written, so it is read"
+
+## How is it different from C/C++
+
+| C/C++ | Nan |
+|-------|-----|
+| UB everywhere | Safe/Trust modes, checks |
+| `*` — multiplication and pointer | `ptr` / `Type` — explicitly |
+| `&` — link and bit operation | `&` — link only |
+| `#include` — copying text | `use` — explicit import |
+| `malloc`/`free` — manual control | Conductor + link counter |
+| No checks | Compile checks |
+| Macros | `embed { }` — compile-time blocks |
+| `main(argc, argv)` — magic | `entry { }` — explicitly |
+
+## How is it different from Rust
+
+| Rust | Nan |
+|------|-----|
+| Borrow checker (strict) | Simplified (lots of readers + lots of writers) |
+| Lifetime annotations (`a`) | Analysis without annotations |
+| `async`/`await` (state machine) | `Promise` (explicitly) |
+| `macro_rules!` | No macros |
+| `?` (hidden return) | `?` via the `Excluded` spec |
+| `dyn Trait` | The compiler knows the spec itself → vtable |
+| `Rc`/`Arc`/`RefCell`/`Mutex` | One Conductor + `Atomic`/`Mutex` |
+| 10+ string types | 3: `str`, `String`, `&str` |
+| `trait` | `spec` |
+| `#[derive]` | `impl` manually |
+| `Cargo.toml` + `lib.rs ` | `nono.toml' — one manifest |
+| Long compilation | Minimum sugar → faster |
+
+## Key ideas
+
+###1. Explicit
+Everything that can be selected is **explicitly selected**. The compiler doesn't decide for you. But the clarity is **optional**: you do not specify → the compiler chooses the optimal one.
+
+###2. Minimum sugar
+"As it is written, so it is read." There are no hidden transformations. There is no magic. `foo.bar()' → `Foo::bar(&foo)' — visible in strict mode.
+
+###3. The small Binary
+Only `ntdll` (Windows) or `libc' (Linux). Your own allocator. DCE removes the unused ones. There is no heavy runtime.
+
+### 4. Security without complexity
+The Conductor manages the ownership. The link counter. Compilation checks. But **without** borrow checker wars and lifetime annotations.
+
+### 5. Clarity
+The code is read from top to bottom. No`?`-hidden return. There is no `async'-state machine. There are no `dyn` wrappers. Everything is obvious.
+
+## Philosophy (8 principles)
+
+1. **Simplicity of C/C++ without UB** — Safe/Trust, compile checks
+2. **Minimum sugar** — "as it is written, so it is read"
+3. **Small binary** — ntdll only, without libc/libcpp
+4. **DCE by default** — garbage is deleted
+5. **Simple flags/Annotations** — `@[...]`, `$[...]`
+6. **Clearer than Rust** — there are no borrow checker wars
+7. **Minimum built-in** — compile-time constants only
+8. **Explicit control is optional** — it is possible, but not necessary
+
+## For whom
+
+- System programmers tired of C++ UB
+- Developers who find Rust too difficult
+- Those who need a small binary without dependencies
+- Those who want explicit control over memory and types
+
+## Status
+
+The language is under development. The compiler is based on Rust. The goal is self-host on Nan.
+
+## Content
+
+- [Synaxis](/docs/syntax/intro)
+- [Variables](/docs/syntax/vars)
+    - [Data types](/docs/syntax/types)
+    - [Functions](/docs/syntax/funcs)
+- [Structures](/docs/syntax/structures)
+- [Methods](/docs/syntax/methods)
+    - [Flags](/docs/syntax/flags)
+- [Imports and Modules](/docs/syntax/imports)
+- [embeds](/docs/syntax/embeds)
+    - [labmda](/docs/syntax/lambda)
